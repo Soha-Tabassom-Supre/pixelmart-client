@@ -1,19 +1,30 @@
 import { Suspense } from "react";
+
 import Hero3DShowcase from "@/components/home/Hero3DShowcase";
 import FeaturedProductsSection from "@/components/home/FeaturedProductsSection";
-import { getAllProducts, getFeaturedProducts } from "@/lib/products";
 import TrendingProductsSection from "@/components/home/TrendingProductsSection";
-import { getTrendingProducts } from "@/lib/products";
 import WhyPixelMartSection from "@/components/home/WhyPixelMartSection";
 import FeaturedCreatorsSection from "@/components/home/FeaturedCreatorsSection";
-import { getFeaturedCreators } from "@/lib/products";
+import HowItWorksSection from "@/components/home/HowItWorksSection";
+import CustomerReviewsSection from "@/components/home/CustomerReviewsSection";
+import BecomeSellerSection from "@/components/home/BecomeSellerSection";
+
+import {
+  getAllProducts,
+  getFeaturedProducts,
+  getTrendingProducts,
+  getFeaturedCreators,
+  getCustomerReviews,
+} from "@/lib/products";
+
 async function HomeContent() {
-  const [products, featuredProducts, trendingProducts, creators] =
+  const [products, featuredProducts, trendingProducts, creators, reviews] =
     await Promise.all([
       getAllProducts(),
       getFeaturedProducts(),
       getTrendingProducts(),
       getFeaturedCreators(),
+      getCustomerReviews(),
     ]);
 
   return (
@@ -23,6 +34,9 @@ async function HomeContent() {
       <TrendingProductsSection products={trendingProducts} />
       <WhyPixelMartSection />
       <FeaturedCreatorsSection creators={creators} />
+      <HowItWorksSection />
+      <CustomerReviewsSection reviews={reviews} />
+      <BecomeSellerSection />
     </>
   );
 }

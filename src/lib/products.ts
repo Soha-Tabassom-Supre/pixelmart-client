@@ -74,8 +74,6 @@ export async function getAllProducts(): Promise<ProductItem[]> {
   }));
 }
 
-
-
 export async function getFeaturedProducts(): Promise<ProductItem[]> {
   if (!API_URL) {
     throw new Error("NEXT_PUBLIC_API_URL is not configured.");
@@ -103,7 +101,6 @@ export async function getFeaturedProducts(): Promise<ProductItem[]> {
   }));
 }
 
-
 export async function getTrendingProducts(): Promise<ProductItem[]> {
   if (!API_URL) {
     throw new Error("NEXT_PUBLIC_API_URL is not configured.");
@@ -130,7 +127,6 @@ export async function getTrendingProducts(): Promise<ProductItem[]> {
     sellerName: product.sellerName ?? "Unknown seller",
   }));
 }
-
 
 export interface CreatorItem {
   _id: string;
@@ -168,4 +164,34 @@ export async function getFeaturedCreators(): Promise<CreatorItem[]> {
     name: creator.displayName,
     productCount: creator.totalProducts,
   }));
+}
+
+export interface ReviewItem {
+  _id: string;
+  reviewerName: string;
+  productName: string;
+  rating: number;
+  comment: string;
+}
+
+interface ReviewApiResponse {
+  reviews: ReviewItem[];
+}
+
+export async function getCustomerReviews(): Promise<ReviewItem[]> {
+  if (!API_URL) {
+    throw new Error("NEXT_PUBLIC_API_URL is not configured.");
+  }
+
+  const response = await fetch(`${API_URL}/api/home/customer-reviews`, {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error("Failed to fetch customer reviews.");
+  }
+
+  const data: ReviewApiResponse = await response.json();
+
+  return data.reviews;
 }
