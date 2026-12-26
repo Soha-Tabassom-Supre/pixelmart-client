@@ -1,26 +1,100 @@
+
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #F7F5F0;
+  --surface: #FFFFFF;
+  --ink: #111318;
+  --muted: #5A6070;
+  --line: #E3DFD7;
+  --cobalt: #1D4ED8;
+  --coral: #F97316;
+  --teal-deep: #0F766E;
+  --amber-star: #D97706;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+* {
+  box-sizing: border-box;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 82% 18%, rgba(29, 78, 216, 0.1), transparent 38%),
+    radial-gradient(circle at 14% 72%, rgba(249, 115, 22, 0.08), transparent 36%),
+    var(--paper);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@layer components {
+  .btn-ink {
+    background-color: #111318;
+    color: white;
+    font-weight: bold;
+    border-radius: 9999px;
+    transition: all 200ms;
+  }
+
+  .btn-ink:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+  }
+
+  .btn-cobalt {
+    background-color: #1D4ED8;
+    color: white;
+    font-weight: bold;
+    border-radius: 9999px;
+    transition: all 200ms;
+  }
+
+  .btn-cobalt:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+  }
+
+  .btn-coral {
+    background-color: #F97316;
+    color: white;
+    font-weight: bold;
+    border-radius: 9999px;
+    transition: all 200ms;
+  }
+
+  .btn-coral:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+  }
+
+  .btn-outline {
+    background-color: white;
+    color: #111318;
+    border: 1px solid #E3DFD7;
+    font-weight: 600;
+    border-radius: 9999px;
+    transition: all 200ms;
+  }
+
+  .btn-outline:hover {
+    border-color: #111318;
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes floatSlab {
+  0%,
+  100% {
+    transform: translateZ(0px);
+  }
+
+  50% {
+    transform: translateZ(8px);
+  }
 }
