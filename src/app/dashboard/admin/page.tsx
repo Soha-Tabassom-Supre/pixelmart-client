@@ -25,7 +25,7 @@ import {
 } from "recharts";
 import { authClient } from "@/lib/auth-client";
 
-type AdminTab = "overview" | "approvals" | "users" | "orders" | "categories"|"reviews";
+type AdminTab = "overview" | "approvals" | "users" | "orders" | "categories"|"reviews"|"seller-applications";
 
 interface AdminDashboardData {
   users: {
@@ -173,6 +173,24 @@ interface ReviewPagination {
   totalPages: number;
   limit: number;
 }
+
+interface SellerApplication {
+  businessName: string;
+  description: string;
+  reason: string;
+  status: "pending";
+  appliedAt: string;
+  reviewedAt: string | null;
+  rejectionReason: string | null;
+}
+
+interface PendingSellerApplication {
+  _id: string;
+  name: string;
+  sellerApplication: SellerApplication;
+  createdAt: string;
+}
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 const MONTH_NAMES = [
@@ -310,6 +328,16 @@ export default function AdminDashboardPage() {
     useState<ReviewPagination | null>(null);
   const [reviewRefresh, setReviewRefresh] = useState(0);
   const [reviewActionId, setReviewActionId] = useState<string | null>(null);
+  const [sellerApplications, setSellerApplications] = useState<
+    PendingSellerApplication[]
+  >([]);
+  const [sellerApplicationsLoading, setSellerApplicationsLoading] =
+    useState(false);
+  const [sellerApplicationsError, setSellerApplicationsError] = useState("");
+  const [sellerApplicationRefresh, setSellerApplicationRefresh] = useState(0);
+  const [sellerApplicationActionId, setSellerApplicationActionId] = useState<
+    string | null
+  >(null);
   useEffect(() => {
     const fetchDashboard = async () => {
       try {
@@ -588,6 +616,49 @@ export default function AdminDashboardPage() {
     };
   }, [activeTab, reviewPage, reviewStatusFilter, reviewRefresh]);
 
+  useEffect(() => {
+    if (activeTab !== "seller-applications") return;
+
+    let cancelled = false;
+
+    const fetchSellerApplications = async () => {
+      try {
+        setSellerApplicationsLoading(true);
+        setSellerApplicationsError("");
+
+        const result = await adminRequest(
+          "/api/admin/seller-applications/pending",
+        );
+
+        if (!Array.isArray(result.applications)) {
+          throw new Error("Invalid seller applications response.");
+        }
+
+        if (!cancelled) {
+          setSellerApplications(result.applications);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setSellerApplications([]);
+          setSellerApplicationsError(
+            err instanceof Error
+              ? err.message
+              : "Failed to load seller applications.",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setSellerApplicationsLoading(false);
+        }
+      }
+    };
+
+    fetchSellerApplications();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, sellerApplicationRefresh]);
   const handleReviewVisibility = async (review: AdminReview) => {
     const isHidden = !review.isHidden;
 
@@ -902,6 +973,68 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleApproveSellerApplication = async (userId: string) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to approve this seller application?",
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setSellerApplicationActionId(userId);
+
+      await adminRequest(`/api/admin/seller-applications/${userId}/approve`, {
+        method: "PATCH",
+      });
+
+      setSellerApplicationRefresh((prev) => prev + 1);
+    } catch (err) {
+      alert(
+        err instanceof Error
+          ? err.message
+          : "Failed to approve seller application.",
+      );
+    } finally {
+      setSellerApplicationActionId(null);
+    }
+  };
+
+  const handleRejectSellerApplication = async (userId: string) => {
+    const rejectionReason = window.prompt(
+      "Enter the rejection reason (10–500 characters):",
+    );
+
+    if (rejectionReason === null) return;
+
+    if (
+      rejectionReason.trim().length < 10 ||
+      rejectionReason.trim().length > 500
+    ) {
+      alert("Rejection reason must be between 10 and 500 characters.");
+      return;
+    }
+
+    try {
+      setSellerApplicationActionId(userId);
+
+      await adminRequest(`/api/admin/seller-applications/${userId}/reject`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          rejectionReason: rejectionReason.trim(),
+        }),
+      });
+
+      setSellerApplicationRefresh((prev) => prev + 1);
+    } catch (err) {
+      alert(
+        err instanceof Error
+          ? err.message
+          : "Failed to reject seller application.",
+      );
+    } finally {
+      setSellerApplicationActionId(null);
+    }
+  };
   const tabs: {
     id: AdminTab;
     label: string;
@@ -913,6 +1046,11 @@ export default function AdminDashboardPage() {
     { id: "orders", label: "Orders", icon: ShoppingCart },
     { id: "categories", label: "Categories", icon: Tags },
     { id: "reviews", label: "Reviews", icon: ShieldCheck },
+    {
+      id: "seller-applications",
+      label: "Seller Applications",
+      icon: Users,
+    },
   ];
 
   const pendingCount = queue.filter((item) => item.status === "pending").length;
@@ -2382,6 +2520,156 @@ export default function AdminDashboardPage() {
                   </div>
                 )}
               </>
+            )}
+          </div>
+        )}
+
+        {activeTab === "seller-applications" && (
+          <div className="bg-white border border-[#E3DFD7] rounded-3xl p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <div>
+                <h2 className="font-bold text-lg text-[#111318]">
+                  Seller Applications
+                </h2>
+                <p className="text-xs text-[#5A6070] mt-1">
+                  Review applications from users who want to become sellers.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={sellerApplicationsLoading}
+                onClick={() => setSellerApplicationRefresh((prev) => prev + 1)}
+                className="inline-flex items-center gap-2 rounded-full border border-[#E3DFD7] px-4 py-2 text-xs font-bold text-[#111318] hover:border-[#111318] disabled:opacity-50"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                Refresh
+              </button>
+            </div>
+
+            <div className="mb-5">
+              <span className="inline-flex rounded-full bg-[#F97316]/10 px-3 py-1 text-xs font-bold text-[#F97316]">
+                {sellerApplications.length} Pending Applications
+              </span>
+            </div>
+
+            {sellerApplicationsError && (
+              <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-5">
+                <p className="text-sm text-red-600 font-semibold">
+                  {sellerApplicationsError}
+                </p>
+              </div>
+            )}
+
+            {sellerApplicationsLoading ? (
+              <div className="py-12 flex flex-col items-center gap-3 text-[#5A6070]">
+                <Loader2 className="w-6 h-6 animate-spin" />
+                <p className="text-sm font-semibold">
+                  Loading seller applications...
+                </p>
+              </div>
+            ) : sellerApplications.length === 0 ? (
+              <div className="py-12 text-center">
+                <Users className="w-9 h-9 mx-auto text-[#0F766E] mb-3" />
+                <p className="font-semibold text-[#111318]">
+                  No pending applications
+                </p>
+                <p className="text-sm text-[#5A6070] mt-1">
+                  There are no seller applications waiting for review.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {sellerApplications.map((application) => {
+                  const isProcessing =
+                    sellerApplicationActionId === application._id;
+
+                  return (
+                    <div
+                      key={application._id}
+                      className="border border-[#E3DFD7] rounded-2xl p-5"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
+                        <div>
+                          <h3 className="font-bold text-lg text-[#111318]">
+                            {application.sellerApplication.businessName}
+                          </h3>
+                          <p className="text-sm text-[#5A6070] mt-1">
+                            Applicant: {application.name || "Unnamed User"}
+                          </p>
+                          <p className="text-[10px] text-[#9A9DA5] font-mono mt-1">
+                            User ID: {application._id}
+                          </p>
+                        </div>
+
+                        <span className="inline-flex rounded-full px-3 py-1 text-[11px] font-bold bg-[#F97316]/10 text-[#F97316]">
+                          Pending
+                        </span>
+                      </div>
+
+                      <div className="space-y-4">
+                        <div>
+                          <p className="text-[10px] font-mono uppercase text-[#5A6070] mb-1">
+                            Business Description
+                          </p>
+                          <p className="text-sm text-[#111318] leading-relaxed whitespace-pre-wrap break-words">
+                            {application.sellerApplication.description}
+                          </p>
+                        </div>
+
+                        <div className="rounded-xl bg-[#F7F5F0] p-4">
+                          <p className="text-[10px] font-mono uppercase text-[#5A6070] mb-1">
+                            Reason for Becoming a Seller
+                          </p>
+                          <p className="text-sm text-[#111318] leading-relaxed whitespace-pre-wrap break-words">
+                            {application.sellerApplication.reason}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 mt-5 pt-4 border-t border-[#E3DFD7]">
+                        <p className="text-[11px] text-[#9A9DA5]">
+                          Applied:{" "}
+                          {new Date(
+                            application.sellerApplication.appliedAt,
+                          ).toLocaleDateString("en-BD")}
+                        </p>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={isProcessing}
+                            onClick={() =>
+                              handleApproveSellerApplication(application._id)
+                            }
+                            className="rounded-full px-4 py-2 text-[11px] font-bold text-white bg-[#0F766E] hover:bg-[#0B5F58] disabled:opacity-50"
+                          >
+                            {isProcessing ? (
+                              <span className="inline-flex items-center gap-2">
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                                Processing...
+                              </span>
+                            ) : (
+                              "Approve"
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={isProcessing}
+                            onClick={() =>
+                              handleRejectSellerApplication(application._id)
+                            }
+                            className="rounded-full px-4 py-2 text-[11px] font-bold text-white bg-[#F97316] hover:bg-[#D95D0B] disabled:opacity-50"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
         )}
