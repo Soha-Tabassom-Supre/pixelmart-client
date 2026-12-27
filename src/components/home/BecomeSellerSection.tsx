@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
 import RevealSection from "@/components/home/RevealSection";
 
@@ -12,6 +12,25 @@ export default function BecomeSellerSection() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
+
+  const sectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get("apply") === "true") {
+      setIsOpen(true);
+
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          sectionRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+        }, 300);
+      });
+    }
+  }, []);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -72,7 +91,11 @@ export default function BecomeSellerSection() {
 
   return (
     <RevealSection className="max-w-7xl mx-auto px-4 sm:px-6 pb-16">
-      <div className="rounded-3xl bg-[#111318] text-white p-8 sm:p-12 flex flex-wrap items-center justify-between gap-6">
+      <div
+        ref={sectionRef}
+        id="become-seller"
+        className="scroll-mt-24 rounded-3xl bg-[#111318] text-white p-8 sm:p-12 flex flex-wrap items-center justify-between gap-6"
+      >
         <div className="max-w-xl">
           <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#F97316]">
             Creator Program

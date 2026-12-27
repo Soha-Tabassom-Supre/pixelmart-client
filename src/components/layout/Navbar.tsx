@@ -42,7 +42,7 @@ export default function Navbar({
   const navItems = [
     { label: "Home", href: "/" },
     { label: "Explore", href: "/explore" },
-    { label: "Sell", href: "/become-seller" },
+    { label: "Sell", href: "/?apply=true#become-seller" },
   ];
 
   const isActive = (href: string) =>

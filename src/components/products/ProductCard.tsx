@@ -58,12 +58,14 @@ export default function ProductCard({ product }: ProductCardProps) {
 
         <p className="text-xs text-[#5A6070] mt-1">By {product.sellerName}</p>
 
-        <div className="flex items-center justify-between mt-5 pt-4 border-t border-[#E3DFD7]">
+        <Link
+          href={`/products/${product._id}`}
+          className="flex items-center justify-between mt-5 pt-4 border-t border-[#E3DFD7] group/details"
+        >
           <div className="flex items-center gap-2">
             <span className="text-lg font-extrabold text-[#111318]">
               ${displayPrice}
             </span>
-
             {product.discountPrice !== undefined &&
               product.discountPrice < product.price && (
                 <span className="text-sm text-[#5A6070] line-through">
@@ -72,10 +74,11 @@ export default function ProductCard({ product }: ProductCardProps) {
               )}
           </div>
 
-          <span className="text-xs font-semibold text-[#1D4ED8]">
+          <span className="text-xs font-semibold text-[#1D4ED8] group-hover/details:underline">
             View Details →
           </span>
-        </div>
+        </Link>
+        
       </div>
     </article>
   );
