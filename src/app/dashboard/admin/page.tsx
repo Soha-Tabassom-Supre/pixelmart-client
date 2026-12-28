@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Loader2,
   X,
+  Star
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -25,7 +26,7 @@ import {
 } from "recharts";
 import { authClient } from "@/lib/auth-client";
 
-type AdminTab = "overview" | "approvals" | "users" | "orders" | "categories"|"reviews"|"seller-applications";
+type AdminTab = "overview" | "approvals" |  "featured" |"users" | "orders" | "categories"|"reviews"|"seller-applications";
 
 interface AdminDashboardData {
   users: {
@@ -74,6 +75,25 @@ interface ModerationItem {
   discountPrice?: number;
   status: "pending" | "approved" | "rejected";
   createdAt?: string;
+}
+
+interface FeaturedProduct {
+  _id: string;
+  name: string;
+  regularPrice?: number;
+  discountPrice?: number;
+  status: "approved";
+  isFeatured: boolean;
+  createdAt?: string;
+}
+
+interface FeaturedProductPagination {
+  currentPage: number;
+  limit: number;
+  totalProducts: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
 }
 
 interface AdminUser {
@@ -294,6 +314,17 @@ export default function AdminDashboardPage() {
   const [userActionId, setUserActionId] = useState<string | null>(null);
   const [userRefresh, setUserRefresh] = useState(0);
 
+  const [featuredProducts, setFeaturedProducts] = useState<FeaturedProduct[]>(
+    [],
+  );
+  const [featuredLoading, setFeaturedLoading] = useState(false);
+  const [featuredError, setFeaturedError] = useState("");
+  const [featuredSearch, setFeaturedSearch] = useState("");
+  const [featuredPage, setFeaturedPage] = useState(1);
+  const [featuredPagination, setFeaturedPagination] =
+    useState<FeaturedProductPagination | null>(null);
+  const [featuredActionId, setFeaturedActionId] = useState<string | null>(null);
+  const [featuredRefresh, setFeaturedRefresh] = useState(0);
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(false);
   const [categoryError, setCategoryError] = useState("");
@@ -436,6 +467,63 @@ export default function AdminDashboardPage() {
       cancelled = true;
     };
   }, [activeTab, approvalRefresh]);
+
+
+useEffect(() => {
+  if (activeTab !== "featured") return;
+
+  let cancelled = false;
+
+  const fetchFeaturedProducts = async () => {
+    try {
+      setFeaturedLoading(true);
+      setFeaturedError("");
+
+      const params = new URLSearchParams({
+        page: String(featuredPage),
+        limit: "10",
+        status: "approved",
+      });
+
+      if (featuredSearch.trim()) {
+        params.set("search", featuredSearch.trim());
+      }
+
+      const result = await adminRequest(
+        `/api/admin/products?${params.toString()}`,
+      );
+
+      if (!Array.isArray(result.products)) {
+        throw new Error("Invalid approved products response.");
+      }
+
+      if (!cancelled) {
+        setFeaturedProducts(result.products);
+        setFeaturedPagination(result.pagination ?? null);
+      }
+    } catch (err) {
+      if (!cancelled) {
+        setFeaturedProducts([]);
+        setFeaturedPagination(null);
+        setFeaturedError(
+          err instanceof Error
+            ? err.message
+            : "Failed to load approved products.",
+        );
+      }
+    } finally {
+      if (!cancelled) {
+        setFeaturedLoading(false);
+      }
+    }
+  };
+
+  fetchFeaturedProducts();
+
+  return () => {
+    cancelled = true;
+  };
+}, [activeTab, featuredPage, featuredSearch, featuredRefresh]);
 
   useEffect(() => {
     if (activeTab !== "users") return;
@@ -774,6 +862,33 @@ export default function AdminDashboardPage() {
     }
   };
 
+
+const handleToggleFeatured = async (product: FeaturedProduct) => {
+  const isFeatured = !product.isFeatured;
+
+  try {
+    setFeaturedActionId(product._id);
+    setFeaturedError("");
+
+    await adminRequest(`/api/admin/products/${product._id}/featured`, {
+      method: "PATCH",
+      body: JSON.stringify({ isFeatured }),
+    });
+
+    setFeaturedProducts((prev) =>
+      prev.map((item) =>
+        item._id === product._id ? { ...item, isFeatured } : item,
+      ),
+    );
+  } catch (err) {
+    setFeaturedError(
+      err instanceof Error ? err.message : "Failed to update featured status.",
+    );
+  } finally {
+    setFeaturedActionId(null);
+  }
+};
+
   const handleToggleUserStatus = async (user: AdminUser) => {
     const isBlocked = user.accountStatus === "blocked";
     const action = isBlocked ? "unblock" : "block";
@@ -1042,6 +1157,7 @@ export default function AdminDashboardPage() {
   }[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "approvals", label: "Product Approvals", icon: ShieldCheck },
+    { id: "featured", label: "Featured Products", icon: Star },
     { id: "users", label: "Users", icon: Users },
     { id: "orders", label: "Orders", icon: ShoppingCart },
     { id: "categories", label: "Categories", icon: Tags },
@@ -1409,6 +1525,189 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
+        {activeTab === "featured" && (
+          <div className="bg-white border border-[#E3DFD7] rounded-3xl p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <div>
+                <h2 className="font-bold text-lg text-[#111318]">
+                  Featured Products
+                </h2>
+                <p className="text-xs text-[#5A6070] mt-1">
+                  Choose approved products to display on the homepage. Up to six
+                  are displayed.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={featuredLoading}
+                onClick={() => setFeaturedRefresh((prev) => prev + 1)}
+                className="inline-flex items-center gap-2 rounded-full border border-[#E3DFD7] px-4 py-2 text-xs font-bold text-[#111318] hover:border-[#111318] disabled:opacity-50"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                Refresh
+              </button>
+            </div>
+
+            <div className="mb-5">
+              <input
+                type="text"
+                value={featuredSearch}
+                onChange={(event) => {
+                  setFeaturedSearch(event.target.value);
+                  setFeaturedPage(1);
+                }}
+                placeholder="Search approved products..."
+                className="w-full max-w-md rounded-xl border border-[#E3DFD7] px-4 py-3 text-sm text-[#111318] outline-none focus:border-[#F97316]"
+              />
+            </div>
+
+            {featuredError && (
+              <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+                {featuredError}
+              </div>
+            )}
+
+            {featuredLoading ? (
+              <div className="flex items-center justify-center gap-2 py-12 text-sm text-[#5A6070]">
+                <Loader2 className="w-5 h-5 animate-spin" />
+                Loading approved products...
+              </div>
+            ) : featuredProducts.length === 0 ? (
+              <div className="py-12 text-center">
+                <Star className="w-8 h-8 mx-auto mb-3 text-[#E3DFD7]" />
+                <p className="font-bold text-sm text-[#111318]">
+                  No approved products found
+                </p>
+                <p className="text-xs text-[#5A6070] mt-1">
+                  Approved products will appear here for featuring.
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left">
+                    <thead>
+                      <tr className="border-b border-[#E3DFD7] text-[11px] uppercase tracking-wider text-[#5A6070]">
+                        <th className="py-3 pr-4">Product</th>
+                        <th className="py-3 px-4">Price</th>
+                        <th className="py-3 px-4">Status</th>
+                        <th className="py-3 pl-4 text-right">Action</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {featuredProducts.map((product) => (
+                        <tr
+                          key={product._id}
+                          className="border-b border-[#E3DFD7] last:border-0"
+                        >
+                          <td className="py-4 pr-4">
+                            <p className="font-bold text-sm text-[#111318]">
+                              {product.name}
+                            </p>
+                            <p className="text-[11px] text-[#5A6070] mt-1">
+                              ID: {product._id}
+                            </p>
+                          </td>
+
+                          <td className="py-4 px-4 whitespace-nowrap">
+                            {product.discountPrice != null ? (
+                              <div>
+                                <p className="font-bold text-sm text-[#111318]">
+                                  ৳{product.discountPrice}
+                                </p>
+                                {product.regularPrice != null && (
+                                  <p className="text-xs text-[#9A9A9A] line-through">
+                                    ৳{product.regularPrice}
+                                  </p>
+                                )}
+                              </div>
+                            ) : (
+                              <p className="font-bold text-sm text-[#111318]">
+                                ৳{product.regularPrice ?? 0}
+                              </p>
+                            )}
+                          </td>
+
+                          <td className="py-4 px-4">
+                            {product.isFeatured ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-3 py-1 text-[11px] font-bold text-[#F97316]">
+                                <Star className="w-3 h-3 fill-current" />
+                                Featured
+                              </span>
+                            ) : (
+                              <span className="rounded-full bg-gray-100 px-3 py-1 text-[11px] font-bold text-[#5A6070]">
+                                Not featured
+                              </span>
+                            )}
+                          </td>
+
+                          <td className="py-4 pl-4 text-right">
+                            <button
+                              type="button"
+                              disabled={featuredActionId === product._id}
+                              onClick={() => handleToggleFeatured(product)}
+                              className={`inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition disabled:opacity-50 ${
+                                product.isFeatured
+                                  ? "border border-[#E3DFD7] text-[#5A6070] hover:border-red-300 hover:text-red-500"
+                                  : "bg-[#F97316] text-white hover:bg-[#EA580C]"
+                              }`}
+                            >
+                              {featuredActionId === product._id ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Star
+                                  className={`w-3.5 h-3.5 ${
+                                    product.isFeatured ? "" : "fill-current"
+                                  }`}
+                                />
+                              )}
+                              {product.isFeatured
+                                ? "Remove Feature"
+                                : "Feature"}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {featuredPagination && featuredPagination.totalPages > 1 && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 mt-5">
+                    <p className="text-xs text-[#5A6070]">
+                      Page {featuredPagination.currentPage} of{" "}
+                      {featuredPagination.totalPages} ·{" "}
+                      {featuredPagination.totalProducts} products
+                    </p>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={!featuredPagination.hasPreviousPage}
+                        onClick={() => setFeaturedPage((prev) => prev - 1)}
+                        className="rounded-full border border-[#E3DFD7] px-4 py-2 text-xs font-bold text-[#111318] disabled:opacity-40"
+                      >
+                        Previous
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={!featuredPagination.hasNextPage}
+                        onClick={() => setFeaturedPage((prev) => prev + 1)}
+                        className="rounded-full border border-[#E3DFD7] px-4 py-2 text-xs font-bold text-[#111318] disabled:opacity-40"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
         {activeTab === "users" && (
           <div className="bg-white border border-[#E3DFD7] rounded-3xl p-6">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
@@ -1432,7 +1731,6 @@ export default function AdminDashboardPage() {
               </button>
             </div>
 
-            {/* User filters */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
               <input
                 type="search"
@@ -1611,7 +1909,6 @@ export default function AdminDashboardPage() {
                   </table>
                 </div>
 
-                {/* Pagination */}
                 {userPagination && userPagination.totalPages > 1 && (
                   <div className="flex items-center justify-between gap-3 mt-6">
                     <button
