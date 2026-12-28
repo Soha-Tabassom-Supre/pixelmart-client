@@ -637,13 +637,13 @@ function ProductDetailsContent() {
 
               <div className="flex items-baseline gap-2.5 my-6 pb-5 border-b border-[#E3DFD7]">
                 <span className="font-mono text-4xl font-extrabold text-[#111318]">
-                  ${product.discountPrice ?? product.price}
+                  ৳{product.discountPrice ?? product.price}
                 </span>
 
                 {product.discountPrice !== undefined &&
                   product.discountPrice < product.price && (
                     <span className="font-mono text-base text-[#5A6070] line-through">
-                      ${product.price}
+                      ৳{product.price}
                     </span>
                   )}
               </div>

@@ -43,17 +43,26 @@ export default function LoginPage() {
 
      const user = data.user as typeof data.user & {
        role?: "admin" | "seller" | "buyer";
+       accountStatus?: "active" | "blocked";
      };
 
-     const role = user.role;
+     if (user.accountStatus === "blocked") {
+       throw new Error(
+         "Your account has been blocked. Please contact support.",
+       );
+     }
 
-      if (role === "admin") {
-        router.push("/dashboard/admin");
-      } else if (role === "seller") {
-        router.push("/dashboard/seller");
-      } else {
-        router.push("/dashboard/buyer");
-      }
+     if (user.role === "admin") {
+       router.push("/dashboard/admin");
+     } else if (user.role === "seller") {
+       router.push("/dashboard/seller");
+     } else if (user.role === "buyer") {
+       router.push("/dashboard/buyer");
+     } else {
+       throw new Error(
+         "Your account has an invalid role. Please contact support.",
+       );
+     }
 
       router.refresh();
     } catch (error) {

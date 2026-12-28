@@ -63,7 +63,7 @@ export default function HeroAssetInspector({
           href={`/products/${product._id}`}
           className="px-4 py-2 rounded-full bg-[#1D4ED8] text-white text-xs font-bold font-mono hover:opacity-95 transition"
         >
-          View ${displayPrice}
+          View ৳{displayPrice}
         </Link>
       </div>
     </div>

@@ -138,13 +138,13 @@ export default function CartDrawer({
                     <div className="flex items-center gap-3 shrink-0">
                       <div className="text-right">
                         <div className="font-mono font-bold text-sm text-[#111318]">
-                          ${price * item.quantity}
+                          ৳{price * item.quantity}
                         </div>
 
                         {item.discountPrice !== undefined &&
                           item.discountPrice < item.price && (
                             <div className="font-mono text-[10px] text-[#5A6070] line-through">
-                              ${item.price * item.quantity}
+                              ৳{item.price * item.quantity}
                             </div>
                           )}
                       </div>
@@ -235,19 +235,19 @@ export default function CartDrawer({
             <div className="space-y-1.5 text-sm">
               <div className="flex justify-between text-[#5A6070]">
                 <span>Subtotal</span>
-                <span className="font-mono">${subtotal}</span>
+                <span className="font-mono">৳{subtotal}</span>
               </div>
 
               {discount > 0 && (
                 <div className="flex justify-between text-[#0F766E]">
                   <span>Discount (PIXEL20)</span>
-                  <span className="font-mono">-${discount}</span>
+                  <span className="font-mono">-৳{discount}</span>
                 </div>
               )}
 
               <div className="flex justify-between font-extrabold text-base text-[#111318] pt-2 border-t border-[#E3DFD7]">
                 <span>Total</span>
-                <span className="font-mono">${total}</span>
+                <span className="font-mono">৳{total}</span>
               </div>
             </div>
 

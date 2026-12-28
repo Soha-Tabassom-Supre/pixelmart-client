@@ -218,7 +218,7 @@ export default function Hero3DShowcase({ products }: Hero3DShowcaseProps) {
                               </span>
 
                               <span className="font-mono text-[10px] font-bold text-[#111318] shrink-0">
-                                $
+                                ৳
                                 {slab.product.discountPrice ??
                                   slab.product.price}
                               </span>

@@ -64,12 +64,12 @@ export default function ProductCard({ product }: ProductCardProps) {
         >
           <div className="flex items-center gap-2">
             <span className="text-lg font-extrabold text-[#111318]">
-              ${displayPrice}
+              ৳{displayPrice}
             </span>
             {product.discountPrice !== undefined &&
               product.discountPrice < product.price && (
                 <span className="text-sm text-[#5A6070] line-through">
-                  ${product.price}
+                  ৳{product.price}
                 </span>
               )}
           </div>
@@ -78,7 +78,6 @@ export default function ProductCard({ product }: ProductCardProps) {
             View Details →
           </span>
         </Link>
-        
       </div>
     </article>
   );
