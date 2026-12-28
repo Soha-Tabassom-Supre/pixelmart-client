@@ -41,7 +41,11 @@ export default function LoginPage() {
         throw new Error("Could not sign in. Please try again.");
       }
 
-      const role = data.user.role;
+     const user = data.user as typeof data.user & {
+       role?: "admin" | "seller" | "buyer";
+     };
+
+     const role = user.role;
 
       if (role === "admin") {
         router.push("/dashboard/admin");

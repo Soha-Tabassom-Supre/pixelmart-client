@@ -130,6 +130,14 @@ export default function SiteHeader() {
     loadCart();
   }, [loadCart]);
 
+  useEffect(() => {
+    window.addEventListener("pixelmart-cart-updated", loadCart);
+
+    return () => {
+      window.removeEventListener("pixelmart-cart-updated", loadCart);
+    };
+  }, [loadCart]);
+  
   const removeCartItem = async (productId: string) => {
     try {
       const token = await getToken();
