@@ -50,7 +50,7 @@ interface ProductApiResponse {
 function CheckoutContent() {
   const searchParams = useSearchParams();
   const productId = searchParams.get("product");
-
+  const pendingOrderStorageKey = `pixelmart-pending-order-${productId || "cart"}`;
   const { data: session, isPending: sessionLoading } = authClient.useSession();
 
   const [items, setItems] = useState<CheckoutItem[]>([]);
@@ -66,7 +66,7 @@ function CheckoutContent() {
 
   const [processing, setProcessing] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
-  const [pendingOrderId, setPendingOrderId] = useState<string | null>(null);
+ 
 
   const getToken = useCallback(async () => {
     const tokenResult = await authClient.token();
@@ -272,8 +272,46 @@ function CheckoutContent() {
       if (!token) {
         throw new Error("Authentication required. Please log in again.");
       }
+      
 
-      let orderId = pendingOrderId;
+      let orderId = sessionStorage.getItem(pendingOrderStorageKey);
+
+      if (orderId) {
+        const existingOrderResponse = await fetch(
+          `${API_URL}/api/orders/my-orders/${orderId}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          },
+        );
+
+        if (existingOrderResponse.status === 404) {
+          sessionStorage.removeItem(pendingOrderStorageKey);
+          orderId = null;
+        } else {
+          const existingOrderData = await existingOrderResponse.json();
+
+          if (!existingOrderResponse.ok) {
+            throw new Error(
+              existingOrderData.message ||
+                "Could not verify your previous order.",
+            );
+          }
+
+          const existingOrder = existingOrderData.order;
+
+          if (
+            existingOrder.orderStatus === "pending" &&
+            existingOrder.paymentStatus === "unpaid"
+          ) {
+            orderId = existingOrder._id;
+          } else {
+            sessionStorage.removeItem(pendingOrderStorageKey);
+            orderId = null;
+          }
+        }
+      }
 
       if (!orderId) {
         const orderResponse = await fetch(`${API_URL}/api/orders`, {
@@ -298,7 +336,7 @@ function CheckoutContent() {
         }
 
         orderId = createdOrderId;
-        setPendingOrderId(createdOrderId);
+        sessionStorage.setItem(pendingOrderStorageKey, createdOrderId);
       }
 
       const paymentResponse = await fetch(`${API_URL}/api/payments/initiate`, {
