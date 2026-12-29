@@ -10,7 +10,6 @@ import {
   Loader2,
   AlertCircle,
 } from "lucide-react";
-import { ProductItem } from "@/components/products/ProductCard";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -21,21 +20,31 @@ const QUICK_PROMPTS = [
   "Express API starter",
 ];
 
+interface AIRecommendation {
+  _id: string;
+  name: string;
+  description: string;
+  categoryName: string;
+  sellerName: string;
+  regularPrice: number;
+  discountPrice?: number;
+  thumbnail?: {
+    url: string;
+  };
+  recommendationReason: string;
+}
+
 interface AICuratorDrawerProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-/**
- * Slide-over AI Product Curator Drawer.
- * Accepts natural-language queries and matches approved PixelMart assets.
- */
 export default function AICuratorDrawer({
   isOpen,
   onClose,
 }: AICuratorDrawerProps) {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<ProductItem[]>([]);
+  const [results, setResults] = useState<AIRecommendation[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
@@ -44,6 +53,7 @@ export default function AICuratorDrawer({
 
   const runSearch = async (searchText: string) => {
     const trimmed = searchText.trim();
+
     if (!trimmed) return;
 
     setLoading(true);
@@ -51,12 +61,23 @@ export default function AICuratorDrawer({
     setHasSearched(true);
 
     try {
-      const res = await fetch(
-        `${API_URL}/api/products?status=approved&search=${encodeURIComponent(trimmed)}&limit=4`,
-      );
-      if (!res.ok) throw new Error("Unable to reach curator service");
+      const res = await fetch(`${API_URL}/api/ai/recommendations`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          query: trimmed,
+        }),
+      });
+
       const json = await res.json();
-      setResults(json.data ?? []);
+
+      if (!res.ok) {
+        throw new Error(json.message || "Unable to generate recommendations.");
+      }
+
+      setResults(json.recommendations ?? []);
     } catch {
       setResults([]);
       setError(
@@ -88,7 +109,6 @@ export default function AICuratorDrawer({
       aria-label="AI Product Curator"
     >
       <aside className="w-full max-w-md h-full bg-white shadow-2xl flex flex-col">
-       
         <div className="px-6 py-5 border-b border-[#E3DFD7] bg-[#1D4ED8]/5 flex items-center justify-between">
           <div>
             <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold text-[#1D4ED8] uppercase tracking-wider">
@@ -109,14 +129,12 @@ export default function AICuratorDrawer({
           </button>
         </div>
 
-       
         <div className="flex-1 overflow-y-auto p-6 space-y-5">
           <p className="text-sm text-[#5A6070] leading-relaxed">
             Describe what you are building and we will match approved templates,
             UI kits, and source code from the catalog.
           </p>
 
-        
           <form onSubmit={handleSubmit} className="flex gap-2">
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-[#5A6070] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -125,6 +143,7 @@ export default function AICuratorDrawer({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="e.g. Next.js SaaS dashboard..."
+                maxLength={500}
                 className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E3DFD7] bg-[#F7F5F0] text-sm text-[#111318] outline-none focus:border-[#111318] focus:bg-white transition"
               />
             </div>
@@ -137,21 +156,20 @@ export default function AICuratorDrawer({
             </button>
           </form>
 
-        
           <div className="flex flex-wrap gap-2">
             {QUICK_PROMPTS.map((prompt) => (
               <button
                 key={prompt}
                 type="button"
+                disabled={loading}
                 onClick={() => handleQuickPrompt(prompt)}
-                className="px-3 py-1 rounded-full bg-[#F7F5F0] border border-[#E3DFD7] text-xs font-semibold text-[#111318] hover:border-[#111318] transition"
+                className="px-3 py-1 rounded-full bg-[#F7F5F0] border border-[#E3DFD7] text-xs font-semibold text-[#111318] hover:border-[#111318] disabled:opacity-50 transition"
               >
                 {prompt}
               </button>
             ))}
           </div>
 
-       
           <div className="pt-2">
             {loading && (
               <div className="flex items-center gap-2 font-mono text-xs text-[#1D4ED8] py-6 justify-center">
@@ -192,27 +210,41 @@ export default function AICuratorDrawer({
                 <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#5A6070]">
                   Recommended Matches ({results.length})
                 </div>
+
                 {results.map((product) => (
                   <div
                     key={product._id}
                     className="rounded-2xl border border-[#E3DFD7] p-3 flex items-center gap-3 hover:border-[#CFC9BE] transition"
                   >
-                    <img
-                      src={product.thumbnail}
-                      alt={product.name}
-                      className="w-14 h-12 rounded-xl object-cover border border-[#E3DFD7] bg-[#F7F5F0] shrink-0"
-                    />
+                    {product.thumbnail?.url ? (
+                      <img
+                        src={product.thumbnail.url}
+                        alt={product.name}
+                        className="w-14 h-12 rounded-xl object-cover border border-[#E3DFD7] bg-[#F7F5F0] shrink-0"
+                      />
+                    ) : (
+                      <div className="w-14 h-12 rounded-xl border border-[#E3DFD7] bg-[#F7F5F0] shrink-0 grid place-items-center text-[9px] text-[#5A6070]">
+                        No preview
+                      </div>
+                    )}
+
                     <div className="flex-1 min-w-0">
                       <h3 className="font-bold text-sm text-[#111318] truncate">
                         {product.name}
                       </h3>
+
                       <p className="text-xs text-[#5A6070]">
-                        {product.category} ·{" "}
+                        {product.categoryName} ·{" "}
                         <span className="font-mono font-bold text-[#111318]">
-                          ${product.discountPrice ?? product.price}
+                          ৳{product.discountPrice ?? product.regularPrice}
                         </span>
                       </p>
+
+                      <p className="text-[11px] text-[#5A6070] mt-1 line-clamp-2">
+                        {product.recommendationReason}
+                      </p>
                     </div>
+
                     <Link
                       href={`/products/${product._id}`}
                       onClick={onClose}
