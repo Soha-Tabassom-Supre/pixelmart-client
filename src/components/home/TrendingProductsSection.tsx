@@ -21,7 +21,7 @@ export default function TrendingProductsSection({
             Trending Products
           </span>
           <h2 className="text-3xl font-extrabold tracking-tight mt-1 text-[#111318]">
-            Most downloaded assets
+            Most Selling assets
           </h2>
         </div>
         <Link

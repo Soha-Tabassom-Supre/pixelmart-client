@@ -46,7 +46,16 @@ export default function ProductCard({ product }: ProductCardProps) {
 
           <span className="inline-flex items-center gap-1 text-[#D97706] text-xs font-bold">
             <Star className="w-3.5 h-3.5 fill-current" />
-            {product.rating.toFixed(1)}
+            {product.rating > 0 ? (
+              <span className="inline-flex items-center gap-1 text-[#D97706] text-xs font-bold">
+                <Star className="w-3.5 h-3.5 fill-current" />
+                {product.rating.toFixed(1)}
+              </span>
+            ) : (
+              <span className="text-xs font-medium text-[#5A6070]">
+                No reviews yet
+              </span>
+            )}
           </span>
         </div>
 
