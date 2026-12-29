@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { useEffect, useState, FormEvent } from "react";
 import Link from "next/link";
 import {
   X,
@@ -12,14 +12,6 @@ import {
 } from "lucide-react";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
-const QUICK_PROMPTS = [
-  "Next.js SaaS dashboard",
-  "Mobile banking UI kit",
-  "3D clay icons",
-  "Express API starter",
-];
-
 interface AIRecommendation {
   _id: string;
   name: string;
@@ -32,6 +24,13 @@ interface AIRecommendation {
     url: string;
   };
   recommendationReason: string;
+}
+
+interface Category {
+  _id: string;
+  name: string;
+  slug: string;
+  description?: string;
 }
 
 interface AICuratorDrawerProps {
@@ -48,6 +47,35 @@ export default function AICuratorDrawer({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(false);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const loadCategories = async () => {
+      setCategoriesLoading(true);
+      setCategoryError(null);
+
+      try {
+        const response = await fetch(`${API_URL}/api/categories`);
+
+        if (!response.ok) {
+          throw new Error("Failed to load categories.");
+        }
+
+        const data = await response.json();
+        setCategories(data.categories ?? []);
+      } catch {
+        setCategoryError("Unable to load categories.");
+      } finally {
+        setCategoriesLoading(false);
+      }
+    };
+
+    loadCategories();
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -93,10 +121,13 @@ export default function AICuratorDrawer({
     runSearch(query);
   };
 
-  const handleQuickPrompt = (prompt: string) => {
-    setQuery(prompt);
-    runSearch(prompt);
-  };
+ const handleCategoryClick = (category: Category) => {
+   const prompt = `Recommend the best products from the ${category.name} category.`;
+
+   setQuery(prompt);
+   runSearch(prompt);
+ };
+
 
   return (
     <div
@@ -156,18 +187,45 @@ export default function AICuratorDrawer({
             </button>
           </form>
 
-          <div className="flex flex-wrap gap-2">
-            {QUICK_PROMPTS.map((prompt) => (
-              <button
-                key={prompt}
-                type="button"
-                disabled={loading}
-                onClick={() => handleQuickPrompt(prompt)}
-                className="px-3 py-1 rounded-full bg-[#F7F5F0] border border-[#E3DFD7] text-xs font-semibold text-[#111318] hover:border-[#111318] disabled:opacity-50 transition"
-              >
-                {prompt}
-              </button>
-            ))}
+          <div className="space-y-2">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#5A6070]">
+              Explore by category
+            </p>
+
+            {categoriesLoading && (
+              <div className="flex items-center gap-2 text-xs text-[#5A6070]">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                Loading categories...
+              </div>
+            )}
+
+            {!categoriesLoading && categoryError && (
+              <p className="text-xs text-[#F97316]">{categoryError}</p>
+            )}
+
+            {!categoriesLoading &&
+              !categoryError &&
+              categories.length === 0 && (
+                <p className="text-xs text-[#5A6070]">
+                  No active categories available.
+                </p>
+              )}
+
+            {!categoriesLoading && categories.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {categories.map((category) => (
+                  <button
+                    key={category._id}
+                    type="button"
+                    disabled={loading}
+                    onClick={() => handleCategoryClick(category)}
+                    className="px-3 py-1.5 rounded-full bg-[#F7F5F0] border border-[#E3DFD7] text-xs font-semibold text-[#111318] hover:border-[#1D4ED8] hover:text-[#1D4ED8] disabled:opacity-50 transition"
+                  >
+                    {category.name}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="pt-2">

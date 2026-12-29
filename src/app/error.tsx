@@ -17,7 +17,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
   return (
     <main className="bg-[#F7F5F0] min-h-[calc(100vh-80px)] py-16 px-4 sm:px-6 flex items-center justify-center">
       <div className="w-full max-w-xl bg-white border border-[#E3DFD7] rounded-3xl p-8 sm:p-10 text-center shadow-[0_24px_56px_-28px_rgba(17,19,24,0.18)]">
-        {/* Icon Badge */}
+   
         <div className="w-16 h-16 mx-auto rounded-2xl bg-[#F97316]/10 border border-[#F97316]/25 grid place-items-center text-[#F97316] mb-6">
           <AlertTriangle className="w-8 h-8" />
         </div>
@@ -40,7 +40,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
           </p>
         )}
 
-        {/* Actions */}
+      
         <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
           <button
             type="button"
