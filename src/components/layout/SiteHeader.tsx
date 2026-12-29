@@ -5,7 +5,7 @@ import Navbar, { type NavbarUser } from "@/components/layout/Navbar";
 import CartDrawer from "@/components/cart/CartDrawer";
 import type { ProductItem } from "@/components/products/ProductCard";
 import { authClient } from "@/lib/auth-client";
-
+import AICuratorDrawer from "@/components/layout/AICuratorDrawer";
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 interface SessionUser {
@@ -48,6 +48,7 @@ export default function SiteHeader() {
   const [cartItems, setCartItems] = useState<DrawerItem[]>([]);
   const [cartCount, setCartCount] = useState(0);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isAIOpen, setIsAIOpen] = useState(false);
 
   const sessionUser = session?.user as SessionUser | undefined;
 
@@ -209,6 +210,7 @@ export default function SiteHeader() {
             user={user}
             cartCount={cartCount}
             onOpenCart={() => setIsCartOpen(true)}
+            onOpenAI={() => setIsAIOpen(true)}
             onLogout={handleLogout}
           />
         </Suspense>
@@ -220,6 +222,8 @@ export default function SiteHeader() {
           onRemoveItem={removeCartItem}
           onClearCart={clearCart}
         />
+
+        <AICuratorDrawer isOpen={isAIOpen} onClose={() => setIsAIOpen(false)} />
       </>
     );
 }
